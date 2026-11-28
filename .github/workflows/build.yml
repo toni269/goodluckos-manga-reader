@@ -1,0 +1,53 @@
+name: build-device-diagnostics
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main, develop]
+  merge_group:
+  push:
+    branches: [main]
+
+jobs:
+  host:
+    name: Host tests, coverage, lint and formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev libsdl2-ttf-dev fonts-dejavu-core clang-format-19
+      - run: make all
+      - run: make coverage
+      - if: always()
+        run: make lint
+      - if: always()
+        run: make format-check
+
+  build:
+    name: ARMv7 build and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/arm/v7
+          target: out
+          outputs: type=local,dest=dist
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - run: make check-package PACKAGE_DIR=dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: device-diagnostics-armhf
+          if-no-files-found: error
+          include-hidden-files: true
+          path: dist/
+      - uses: actions/download-artifact@v4
+        with:
+          name: device-diagnostics-armhf
+          path: downloaded
+      - run: make check-package PACKAGE_DIR=downloaded

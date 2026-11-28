@@ -1,0 +1,7 @@
+[ENTRY]
+CATEGORY=System
+NAME=GA36 Device Diagnostics
+DESCRIPTION=Hardware and system readings
+COMMAND=/home/player/ports/device-diagnostics/device-diagnostics
+ICON=/home/player/ports/device-diagnostics/icon.png
+TERMINAL=0
