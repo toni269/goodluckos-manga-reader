@@ -5,3 +5,7 @@
 *.gcda
 *.o
 *.swp
+*.a
+*.so
+*.log
+.env*

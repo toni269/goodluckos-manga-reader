@@ -1,0 +1,7 @@
+[ENTRY]
+CATEGORY=Books
+NAME=Manga Reader
+DESCRIPTION=Read local CBZ manga
+COMMAND=/home/player/ports/manga-reader/manga-reader
+ICON=/home/player/ports/manga-reader/icon.png
+TERMINAL=0

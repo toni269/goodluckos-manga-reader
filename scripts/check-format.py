@@ -11,7 +11,7 @@ for name in files:
     if not name or not path.is_file() or path.parts[0] in {".specify", ".agents"}:
         continue
     data = path.read_bytes()
-    if b"\0" in data or path.suffix in {".png", ".jpg", ".jpeg", ".ttf", ".zip"}:
+    if b"\0" in data or path.suffix in {".png", ".jpg", ".jpeg", ".ttf", ".zip", ".cbz"}:
         continue
     if b"\r" in data or (data and not data.endswith(b"\n")):
         errors.append(str(path))
