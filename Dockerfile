@@ -1,17 +1,16 @@
 FROM debian:bookworm AS build
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      build-essential pkg-config libsdl2-dev libsdl2-ttf-dev \
+      build-essential pkg-config libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev \
+      libzip-dev libexpat1-dev libjansson-dev libssl-dev \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /build
-COPY Makefile ./
+COPY Makefile manga-reader.puppy LICENSE NOTICE.md ./
 COPY src/ src/
-COPY assets/device-diagnostics.png device-diagnostics.puppy LICENSE NOTICE.md ./
-RUN make CFLAGS=-O2 \
-    && install -Dm755 build/device-diagnostics /payload/ports/device-diagnostics/device-diagnostics \
-    && install -Dm644 device-diagnostics.png /payload/ports/device-diagnostics/icon.png \
-    && install -Dm644 device-diagnostics.puppy /payload/.local/share/applications/device-diagnostics.puppy \
-    && install -m644 LICENSE NOTICE.md /payload/ports/device-diagnostics/
+COPY assets/manga-reader.png assets/
+COPY scripts/package-manga.sh scripts/
+RUN make CFLAGS=-O2 LDFLAGS='-Wl,--disable-new-dtags,-rpath,\$$ORIGIN/lib' \
+    && sh scripts/package-manga.sh build/manga-reader /payload
 
 FROM scratch AS out
 COPY --from=build /payload/ /

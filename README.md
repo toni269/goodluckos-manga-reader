@@ -1,61 +1,62 @@
-# goodluckOS App Template
+# Manga Reader for goodluckOS
 
-A starting point for developing goodluckOS apps for the GA36 handheld. The sample uses C11,
-SDL2, and SDL2_ttf, with a 640 × 480 interface, GA36-MB controller mapping, and a Puppy menu
-launcher. The device build targets 32-bit ARMv7 Linux (armhf).
-
-The sample opens a splash and displays six categories of device diagnostics collected at startup.
-Use the D-pad, either analog stick or the arrow keys to navigate. Press B or Esc to exit.
-Press **X** on GA36 or **F2** on desktop to save the displayed snapshot as a timestamped
-`diagnostics-*.txt` file in HOME. On the GA36, find it under **GA36MB → HOME** over USB.
-See the [feature specification](specs/001-device-diagnostics/spec.md).
+Read local CBZ manga on the GA36 or Linux. Copy one CBZ per chapter to `HOME/manga/`.
+The reader opens JPEG, PNG and WebP pages and uses ComicInfo metadata to group chapters by
+series and choose covers. Continue Reading restores the last page and the scroll position
+in fit-to-width view. Progress is saved separately in
+`$XDG_DATA_HOME/manga-reader/progress.json` or `~/.local/share/manga-reader/progress.json`.
 
 ## Build and run on Linux
 
-Install the dependencies on Debian or Ubuntu, then run these commands from the repository root:
-
 ```sh
-sudo apt install build-essential pkg-config libsdl2-dev libsdl2-ttf-dev fonts-dejavu-core
+sudo apt install build-essential pkg-config libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev \
+  libzip-dev libexpat1-dev libjansson-dev libssl-dev fonts-dejavu-core
 make
-./build/device-diagnostics
+./build/manga-reader
 ```
 
-The sample looks for Inter in the goodluckOS font paths and DejaVu Sans in the standard Debian
-font path. To try another font, run `APP_FONT=/path/to/font.ttf ./build/device-diagnostics`.
+Use arrows to navigate, Enter to open or toggle the reading view, Page Up and Page Down to turn
+pages, Tab to change direction and Escape to go back. F1 toggles the reading legend and F2
+switches the library language between English and Spanish. Set `APP_FONT` to override the system font.
+
+## Manga reader firmware baseline
+
+The reader targets goodluckOS [0.1.0](https://github.com/CodeZombie/goodluckOS/releases/tag/0.1.0).
+The A23 panel 1 release image contains the ARMv7 hard-float loader
+`/lib/ld-linux-armhf.so.3`, Buildroot glibc 2.44, SDL2 2.32.10, SDL2_ttf 2.24.0, and
+SDL2_image 2.8.12. These versions were inspected from the Linux partition of
+`goodluck_base_a23_panel1.zip`. The Debian Bookworm ARMv7 build packages its reader
+dependencies in the app's private `lib/` directory. The package uses firmware SDL2, SDL2_ttf,
+and the system ELF loader and libc. `make check-package` checks the ELF format, private library
+closure, glibc symbol versions, launcher paths and packaged notices.
+The remaining codec and hardware checks are described in the
+[reader quickstart](specs/002-local-manga-reader/quickstart.md).
 
 ## Build and install on the GA36
 
-Run **build-device-diagnostics** in GitHub Actions and download the
-`device-diagnostics-armhf` artifact. To build and verify the same payload locally:
+Download the `manga-reader-armhf` artifact from the **build-manga-reader** workflow, or run:
 
 ```sh
 docker buildx build --platform linux/arm/v7 --target out --output type=local,dest=dist .
 make check-package PACKAGE_DIR=dist
 ```
 
-Buildx needs ARMv7 execution support. GitHub Actions configures QEMU. Extract the artifact
-into the console's HOME tree, including the hidden `.local` directory. On the console,
-run `chmod +x /home/player/ports/device-diagnostics/device-diagnostics` if needed.
+Copy the payload into the device HOME, including the hidden `.local` tree. If the transfer
+does not preserve executable permissions, run
+`chmod +x /home/player/ports/manga-reader/manga-reader` on the console. Reopen Puppy and select
+**Manga Reader** under **Books**. Use A to open a chapter or toggle the view, the D-pad
+to move or scroll, L1/R1 to turn pages, X to change direction and B to go back. Press Y to
+show or hide the reading legend, which starts visible. Press Down in full-page view to
+fit the page to the screen width from the top. Subsequent presses scroll the page. Left and Right turn pages in either view. From the completion screen, B or the backward direction on the D-pad returns to the last page. The forward direction
+opens the next chapter when available. In the library, Start switches the interface between English and Spanish
+and saves the language choice.
 
-Reopen Puppy and select **GA36 Device Diagnostics** under **System**. Its splash transitions
-automatically to the readings. Browse with the D-pad or either analog stick and press B to return to Puppy. The app
-uses SDL2, SDL2_ttf and a font from the device's existing font paths. Follow the
-[quickstart](specs/001-device-diagnostics/quickstart.md) to verify the package and device behavior.
+## Derive another app
 
-## Create an app from the template
-
-1. Start with a copy of the repository and choose an app name and executable name.
-2. Use [src/main.c](src/main.c) as the starting point. It initializes SDL, loads the font and
-   controller, and runs the input and drawing loop. Keep new code grouped by feature or
-   responsibility as the app grows.
-3. If you rename the executable, update [Makefile](Makefile), [Dockerfile](Dockerfile),
-   the [build workflow](.github/workflows/build.yml), and the installation instructions.
-   Rename the `.puppy` file and update its `NAME`, `CATEGORY`, `DESCRIPTION`, and
-   `COMMAND`. Set `COMMAND` to the full installed executable path.
-4. Ship a representative Puppy icon and a startup splash screen with the same visual identity.
-   Verify on the GA36 that the menu shows the icon and the splash screen gives way to the app.
-5. Keep [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md). The template derives from Mediabox and
-   retains its GNU AGPL v3.0-or-later license.
+Start from `src/main.c` for SDL startup and controller input. Keep feature code and tests in
+matching directories under `src/` and `tests/`. When renaming an app, update its Make target,
+Docker payload, CI artifact, launcher, icon, and install instructions together. Preserve
+`LICENSE` and `NOTICE.md`.
 
 ## Contribute and test changes
 
@@ -68,7 +69,8 @@ For bugs, include reproduction steps, expected behavior, and actual behavior. Fo
 include the relevant Actions log excerpt.
 
 Enable EditorConfig format-on-save in your editor and configure clang-format 19 for C with the
-repository's shared style. Install `clang-format-19` or set `CLANG_FORMAT` to its path. Run `make lint` and `make format-check` locally before submitting changes.
+repository's shared style. Install `clang-format-19` or set `CLANG_FORMAT` to its path. Run
+`make lint` and `make format-check` locally before submitting changes.
 
 Enable the versioned commit hook and checked pull command:
 

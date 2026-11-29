@@ -1,4 +1,4 @@
-name: build-device-diagnostics
+name: build-manga-reader
 on:
   workflow_dispatch:
   pull_request:
@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev libsdl2-ttf-dev fonts-dejavu-core clang-format-19
+      - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev libzip-dev libexpat1-dev libjansson-dev libssl-dev fonts-dejavu-core clang-format-19
       - run: make all
       - run: make coverage
       - if: always()
@@ -42,12 +42,12 @@ jobs:
       - run: make check-package PACKAGE_DIR=dist
       - uses: actions/upload-artifact@v4
         with:
-          name: device-diagnostics-armhf
+          name: manga-reader-armhf
           if-no-files-found: error
           include-hidden-files: true
           path: dist/
       - uses: actions/download-artifact@v4
         with:
-          name: device-diagnostics-armhf
+          name: manga-reader-armhf
           path: downloaded
       - run: make check-package PACKAGE_DIR=downloaded
